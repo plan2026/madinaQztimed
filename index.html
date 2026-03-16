@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>منظومة التقييم الاستراتيجي الذكية | الإصدار الاحترافي</title>
+    <style>
+        :root { 
+            --primary-blue: #1a3a5f; 
+            --golden: #d4b483; 
+            --light-bg: #f8fafd; 
+            --success: #28a745;
+            --danger: #dc3545;
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', Tahoma, Arial; }
+        
+        body { 
+            background: linear-gradient(135deg, #1a3a5f 0%, #2c5f9e 100%); 
+            min-height: 100vh; 
+            display: flex; 
+            justify-content: center; 
+            align-items: center; 
+            padding: 20px; 
+        }
+
+        .quiz-container { 
+            background: #fff; 
+            border-radius: 25px; 
+            box-shadow: 0 15px 45px rgba(0,0,0,0.5); 
+            width: 100%; 
+            max-width: 950px; 
+            padding: 40px; 
+            border-top: 10px solid var(--golden); 
+            position: relative;
+            overflow: hidden;
+        }
+
+        /* المؤقت المطور */
+        .timer-bar {
+            position: absolute;
+            top: 0;
+            left: 0;
+            height: 5px;
+            background: var(--golden);
+            width: 100%;
+            transition: width 1s linear;
+        }
+
+        .header { text-align: center; margin-bottom: 30px; }
+        .header h1 { color: var(--primary-blue); font-size: 28px; margin-bottom: 5px; }
+        .header p { color: #666; font-size: 14px; letter-spacing: 1px; }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 15px;
+            margin-bottom: 25px;
+            background: var(--light-bg);
+            padding: 15px;
+            border-radius: 15px;
+            text-align: center;
+        }
+
+        .stat-item { display: flex; flex-direction: column; gap: 5px; }
+        .stat-label { font-size: 12px; color: #777; font-weight: bold; }
+        .stat-value { font-size: 18px; color: var(--primary-blue); font-weight: 800; }
+
+        .progress-wrap { width: 100%; height: 10px; background: #eee; border-radius: 10px; margin-bottom: 30px; position: relative; }
+        .progress-fill { height: 100%; background: linear-gradient(to left, var(--golden), #e9d5b5); width: 0%; transition: 0.5s; border-radius: 10px; }
+
+        .category-badge { 
+            display: inline-block; 
+            background: #eef4ff; 
+            color: var(--primary-blue); 
+            padding: 6px 15px; 
+            border-radius: 8px; 
+            font-size: 13px; 
+            font-weight: 700; 
+            margin-bottom: 15px; 
+            border-right: 4px solid var(--golden); 
+        }
+
+        .question-text { font-size: 22px; color: var(--primary-blue); line-height: 1.5; font-weight: 700; margin-bottom: 25px; }
+        
+        .options-list { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; }
+        @media (max-width: 600px) { .options-list { grid-template-columns: 1fr; } }
+
+        .opt { 
+            background: #fff; 
+            border: 2px solid #e1e8f0; 
+            border-radius: 12px; 
+            padding: 18px; 
+            cursor: pointer; 
+            transition: all 0.2s; 
+            font-weight: 600; 
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+        }
+        .opt:hover { border-color: var(--golden); background: var(--light-bg); transform: translateY(-2px); }
+        .opt.correct { background: #d4edda !important; border-color: var(--success) !important; color: #155724 !important; }
+        .opt.wrong { background: #f8d7da !important; border-color: var(--danger) !important; color: #721c24 !important; }
+
+        .feedback { 
+            display: none; 
+            margin-top: 25px; 
+            padding: 20px; 
+            background: #fffcf0; 
+            border-radius: 12px; 
+            border: 1px dashed var(--golden);
+            animation: fadeIn 0.5s;
+        }
+
+        .btn-next { 
+            background: var(--primary-blue); 
+            color: white; 
+            border: none; 
+            padding: 15px 40px; 
+            border-radius: 50px; 
+            cursor: pointer; 
+            font-weight: bold; 
+            margin-top: 30px; 
+            float: left; 
+            box-shadow: 0 4px 15px rgba(26, 58, 95, 0.3);
+        }
+        .btn-next:disabled { background: #ccc; box-shadow: none; cursor: not-allowed; }
+
+        #final-screen { display: none; text-align: center; padding: 40px 0; }
+        .score-circle { 
+            width: 180px; height: 180px; 
+            border: 10px solid var(--golden); 
+            border-radius: 50%; 
+            display: flex; align-items: center; justify-content: center; 
+            font-size: 45px; font-weight: 900; 
+            margin: 20px auto; color: var(--primary-blue);
+            background: var(--light-bg);
+        }
+
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+    </style>
+</head>
+<body>
+
+<div class="quiz-container">
+    <div id="timer-line" class="timer-bar"></div>
+    
+    <div id="quiz-ui">
+        <div class="header">
+            <h1>منظومة التقييم الاستراتيجي</h1>
+            <p>المجلس الوطني للتخطيط - إدارة التطوير المؤسسي</p>
+        </div>
+
+        <div class="stats-grid">
+            <div class="stat-item">
+                <span class="stat-label">السؤال</span>
+                <span class="stat-value"><span id="q-num">1</span>/50</span>
+            </div>
+            <div class="stat-item">
+                <span class="stat-label">الوقت المتبقي</span>
+                <span class="stat-value" id="timer-text">30:00</span>
+            </div>
+            <div class="stat-item">
+                <span class="stat-label">النتيجة</span>
+                <span class="stat-value" id="q-score">0</span>
+            </div>
+        </div>
+
+        <div class="progress-wrap">
+            <div class="progress-fill" id="p-fill"></div>
+        </div>
+
+        <div id="category-box" class="category-badge">المحور: جاري التحميل...</div>
+        
+        <div class="question-box">
+            <div id="q-text" class="question-text"></div>
+            <div id="options" class="options-list"></div>
+        </div>
+
+        <div id="feedback-box" class="feedback">
+            <strong>💡 التوجيه الفني والاستراتيجي:</strong>
+            <p id="f-text" style="margin-top:8px; font-size: 15px; color: #555;"></p>
+        </div>
+
+        <button id="next-btn" class="btn-next" onclick="nextQuestion()" disabled>الانتقال للسؤال التالي ←</button>
+    </div>
+
+    <div id="final-screen">
+        <h2 style="color: var(--primary-blue); font-size: 32px;">تم اكتمال التقييم بنجاح</h2>
+        <div class="score-circle" id="final-score">0</div>
+        <p id="final-status" style="font-size: 22px; font-weight: bold; margin-bottom: 10px;"></p>
+        <p id="final-advice" style="color: #666; margin-bottom: 30px; max-width: 600px; margin-left: auto; margin-right: auto;"></p>
+        <button class="btn-next" style="float:none" onclick="location.reload()">إعادة التقييم (نماذج مختلفة)</button>
+    </div>
+</div>
+
+<script>
+const masterBank = [
+    { cat: "الترابط مع الاستراتيجية الوطنية", q: "بدأت جهة حكومية إعداد خطتها دون مراجعة الاستراتيجية الوطنية. ما المشكلة؟", o: ["غياب الترابط العمودي", "ضعف الموارد المتاحة", "نقص الكادر الفني", "زيادة التكاليف"], f: "يجب أن تنطلق الخطط المؤسسية من الاستراتيجية الوطنية لضمان الاتساق العمودي." },
+    { cat: "الترابط مع الاستراتيجية الوطنية", q: "الأهداف المؤسسية لا تتوافق مع الأهداف القطاعية. ما النتيجة؟", o: ["ضعف المواءمة الاستراتيجية", "زيادة الابتكار", "تحسين الإنتاجية", "توفير الميزانية"], f: "المواءمة هي ضمان أن تعمل كافة المستويات لتحقيق نفس الغايات العليا." },
+    { cat: "الترابط مع الاستراتيجية الوطنية", q: "غياب الترابط الأفقي بين الجهات الحكومية يؤدي في الغالب إلى:", o: ["ازدواجية المشاريع وهدر الموارد", "سرعة الإنجاز والتميز", "وضوح الرؤية الوطنية", "زيادة التنافس الإيجابي"], f: "التنسيق الأفقي يمنع تضارب المشاريع بين الوزارات المختلفة." },
+    { cat: "التشخيص المبني على البيانات", q: "اعتمد فريق التخطيط على الانطباعات الشخصية بدلاً من الأدلة. ما الخلل؟", o: ["غياب التخطيط المبني على الأدلة", "زيادة التفاعل التشاركي", "دقة التشخيص الاستراتيجي", "دعم الابتكار النوعي"], f: "البيانات الإحصائية هي وحدها القادرة على تقديم صورة حقيقية للواقع." },
+    { cat: "التشخيص المبني على البيانات", q: "استخدام بيانات قديمة في تحليل الوضع الراهن يسبب:", o: ["تحليل غير دقيق وفجوة في التوقعات", "تحسين جودة المخرجات", "زيادة موثوقية الخطة", "تقليل المخاطر الاستراتيجية"], f: "الواقع المتغير يتطلب بيانات حديثة لضمان دقة الاستشراف." },
+    { cat: "التخطيط التشاركي", q: "كتابة الخطة من قبل إدارة واحدة دون إشراك الآخرين يسبب:", o: ["ضعف التملك المؤسسي ومقاومة التنفيذ", "تحسين جودة القرارات", "تسريع العمليات التشغيلية", "زيادة الالتزام الوظيفي"], f: "المشاركة هي مفتاح التزام الإدارات بتنفيذ ما ورد في الخطة." },
+    { cat: "الواقعية والموارد", q: "وضع أهداف استراتيجية طموحة جداً دون ميزانية يسمى:", o: ["تخطيط غير واقعي", "طموح مؤسسي مشروع", "مرونة في التخطيط", "استثمار مستقبلي"], f: "يجب مواءمة الطموحات مع الموارد المالية والبشرية المتاحة." },
+    { cat: "إدارة المخاطر", q: "ما هو دور سجل المخاطر في الخطة الاستراتيجية؟", o: ["الاستعداد للطوارئ وتقليل الآثار السلبية", "زيادة تعقيد الخطة", "توفير الميزانية السنوية", "تغيير الأهداف الاستراتيجية"], f: "سجل المخاطر يضمن استمرارية الأعمال عند وقوع الأزمات." },
+    { cat: "مؤشرات الأداء", q: "الهدف الاستراتيجي الذي يفتقر لمؤشر أداء رقمي يعاني من:", o: ["غياب قابلية القياس والتقييم", "مرونة عالية في التنفيذ", "وضوح في الرؤية", "سهولة في المتابعة"], f: "ما لا يمكن قياسه بالأرقام، لا يمكن التأكد من نجاحه." },
+    { cat: "لغة التخطيط الموحدة", q: "توحيد المصطلحات التخطيطية بين الجهات يهدف إلى:", o: ["سهولة مقارنة وتكامل الخطط الوطنية", "تقييد إبداع الجهات", "إطالة دورة التخطيط", "زيادة الأعمال الورقية"], f: "اللغة الموحدة تسمح للمجلس الوطني برؤية الصورة الكاملة للدولة." }
+];
+
+let finalBank = [];
+let currentIdx = 0;
+let score = 0;
+let canAnswer = true;
+let totalTime = 30 * 60; // 30 دقيقة
+let timerId;
+
+function shuffle(array) {
+    for (let i = array.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [array[i], array[j]] = [array[j], array[i]];
+    }
+    return array;
+}
+
+function startTimer() {
+    timerId = setInterval(() => {
+        totalTime--;
+        let m = Math.floor(totalTime / 60);
+        let s = totalTime % 60;
+        document.getElementById('timer-text').innerText = `${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
+        
+        // شريط الوقت التنازلي
+        document.getElementById('timer-line').style.width = (totalTime / (30 * 60) * 100) + "%";
+
+        if (totalTime <= 300) { // آخر 5 دقائق
+            document.getElementById('timer-text').style.color = "var(--danger)";
+        }
+        if (totalTime <= 0) {
+            clearInterval(timerId);
+            showFinal();
+        }
+    }, 1000);
+}
+
+function init() {
+    // توليد 50 سؤالاً من النماذج المتوفرة (مع خلط الترتيب)
+    for (let i = 0; i < 50; i++) {
+        let base = masterBank[i % masterBank.length];
+        finalBank.push({...base});
+    }
+    shuffle(finalBank);
+    startTimer();
+    showQuestion();
+}
+
+function showQuestion() {
+    canAnswer = true;
+    document.getElementById('next-btn').disabled = true;
+    document.getElementById('feedback-box').style.display = 'none';
+    
+    const item = finalBank[currentIdx];
+    document.getElementById('q-num').innerText = currentIdx + 1;
+    document.getElementById('category-box').innerText = "المحور: " + item.cat;
+    document.getElementById('q-text').innerText = item.q;
+    document.getElementById('p-fill').style.width = ((currentIdx + 1) / 50 * 100) + "%";
+
+    const correctValue = item.o[0];
+    const shuffledOptions = shuffle([...item.o]); 
+    
+    const optionsDiv = document.getElementById('options');
+    optionsDiv.innerHTML = "";
+    
+    shuffledOptions.forEach((opt) => {
+        const btn = document.createElement('div');
+        btn.className = "opt";
+        btn.innerText = opt;
+        btn.onclick = () => checkAnswer(opt, correctValue, btn);
+        optionsDiv.appendChild(btn);
+    });
+}
+
+function checkAnswer(selected, correct, el) {
+    if (!canAnswer) return;
+    canAnswer = false;
+    
+    const allOpts = document.querySelectorAll('.opt');
+    if (selected === correct) {
+        el.classList.add('correct');
+        score++;
+        document.getElementById('q-score').innerText = score;
+    } else {
+        el.classList.add('wrong');
+        allOpts.forEach(opt => {
+            if (opt.innerText === correct) opt.classList.add('correct');
+        });
+    }
+
+    document.getElementById('f-text').innerText = finalBank[currentIdx].f;
+    document.getElementById('feedback-box').style.display = 'block';
+    document.getElementById('next-btn').disabled = false;
+}
+
+function nextQuestion() {
+    currentIdx++;
+    if (currentIdx < 50) {
+        showQuestion();
+    } else {
+        showFinal();
+    }
+}
+
+function showFinal() {
+    clearInterval(timerId);
+    document.getElementById('quiz-ui').style.display = 'none';
+    document.getElementById('timer-line').style.display = 'none';
+    document.getElementById('final-screen').style.display = 'block';
+    document.getElementById('final-score').innerText = score + "/50";
+    
+    let percent = (score / 50) * 100;
+    let status, advice;
+
+    if (percent >= 90) {
+        status = "خبير تخطيط استراتيجي (مستوى قيادي)";
+        advice = "لديك إدراك كامل للمنظومة الوطنية. يمكنك المساهمة في تدريب الكوادر الجديدة.";
+    } else if (percent >= 70) {
+        status = "مخطط استراتيجي متمكن";
+        advice = "إلمام جيد جداً بالمصطلحات. ننصح بالتركيز أكثر على تحليل المخاطر الاستراتيجية.";
+    } else {
+        status = "ممارس تخطيط (مستوى تطوير)";
+        advice = "تحتاج إلى مراجعة أدلة العمل في المجلس الوطني لتعزيز الترابط العمودي في خططك.";
+    }
+    
+    document.getElementById('final-status').innerText = status;
+    document.getElementById('final-advice').innerText = advice;
+}
+
+init();
+</script>
+
+</body>
+</html>
